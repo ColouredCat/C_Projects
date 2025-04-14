@@ -14,6 +14,7 @@ void quit(){
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     TTF_CloseFont(font);
+    SDL_Quit(); 
 }
 
 long int time_before, time_after, time_diff, delay;
@@ -106,7 +107,7 @@ int init(){
     srand(time);
 
     //start SDL and throw an error if it failed
-    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) {
         fprintf(stderr, "SDL failed to initialise: %s\n", SDL_GetError());
         return 0;
     }

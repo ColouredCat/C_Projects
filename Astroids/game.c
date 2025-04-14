@@ -8,6 +8,7 @@
 #include "graphics.h"
 #include "utill.h"
 #include "consts.h"
+#include "audio.h"
 
 void limit_object(double *x, double *y, double *angle){
     //round the object's angle to the nearest 45 as tan behaves poorly above it
@@ -71,6 +72,7 @@ int touching_bullet(struct object o){
 }
 
 void split_astroid(struct object *o){
+    play_sfx("assets/sfx/high.wav", 1);
     //create first smaller astroid, overiding coliding one
     (*o).radius /= 2;
     (*o).angle = randint(0,360);
@@ -284,6 +286,7 @@ int event_loop(){
         //only fire on keyup, not keydown
         if (event.type == SDL_KEYUP && event.key.keysym.sym == SDLK_SPACE && !player.is_dead){
             create_bullet();
+            play_sfx("assets/sfx/low.wav", 0);
         }
     }
     return 1;

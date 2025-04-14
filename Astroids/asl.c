@@ -2,20 +2,19 @@
 #include <SDL2/SDL.h>
 #include "game.h"
 #include "graphics.h"
+#include "audio.h"
 
 int key_pressed(){
     SDL_Event event;
     while (SDL_PollEvent(&event)){
         //properly close window
         if (event.type == SDL_QUIT){
-            //quit();
             return -1;
         }   
 
         if (event.type == SDL_KEYUP){
             //also quit on escape
             if (event.key.keysym.sym == SDLK_ESCAPE){
-                //quit();
                 return -1;
             } else{
                 return 1;
@@ -34,6 +33,7 @@ void draw_title(){
 int main(){
     //inizialize
     if (!init()) { return -1; }
+    if (!audio_init()) { return -1; }
     int event = 0;
     int is_running = 1;
     create_astroids();
@@ -55,6 +55,6 @@ int main(){
     }
 
     quit();
-    SDL_Quit(); 
+    audio_quit();
     return 0;
 }
