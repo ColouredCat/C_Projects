@@ -1,8 +1,8 @@
 
 #include <SDL2/SDL.h>
 #include "game.h"
-#include "graphics.h"
-#include "audio.h"
+#include "lib/graphics.h"
+#include "lib/audio.h"
 
 int key_pressed(){
     SDL_Event event;
@@ -46,6 +46,7 @@ int main(){
         //start game on keypress
         if (event == 1){
             game();
+            stop_music();
             create_astroids();
         } else if(event == -1){
             is_running = 0;

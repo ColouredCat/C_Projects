@@ -5,10 +5,10 @@
 #include <stdlib.h>
 #include <math.h>
 #include <limits.h>
-#include "graphics.h"
-#include "utill.h"
+#include "lib/graphics.h"
+#include "lib/utill.h"
 #include "consts.h"
-#include "audio.h"
+#include "lib/audio.h"
 
 void limit_object(double *x, double *y, double *angle){
     //round the object's angle to the nearest 45 as tan behaves poorly above it
@@ -332,6 +332,7 @@ void game(){
     score = 0;
     lives = 3;
 
+    play_music("assets/sfx/beat.wav");
     create_astroids();
 
     int is_running = 1;

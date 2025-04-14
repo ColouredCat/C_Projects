@@ -4,7 +4,8 @@
 #include <SDL2/SDL_mixer.h>
 
 Mix_Chunk* sfx_buffer[MAX_EFFECTS];
-char sfx_names[50][MAX_EFFECTS];
+char sfx_names[MAX_EFFECTS][MAX_FILE_LEN];
+Mix_Music* music;
 
 int play_sfx(char* file, int channel){
     Mix_Chunk* sfx = NULL;
@@ -41,6 +42,27 @@ int play_sfx(char* file, int channel){
     return 0;
 }
 
+int play_music(char* file){
+    //stop music if playing currently
+    if (Mix_PlayingMusic()){
+        Mix_HaltMusic();
+    }
+
+    //load in music
+    music = Mix_LoadMUS(file);
+    //check if loading was succesful
+    if (music == NULL){
+        fprintf(stderr, "Failed to open music : %s\n", file);
+        return 0;
+    }
+    Mix_PlayMusic(music, -1);
+    return 1;
+}
+
+void stop_music(){
+    Mix_HaltMusic();
+}
+
 int audio_init(){
     //start the mixer subsystem
     if( Mix_OpenAudio( 44100, MIX_DEFAULT_FORMAT, 2, 1024 ) != 0 ){
@@ -58,10 +80,12 @@ int audio_init(){
 }
 
 void audio_quit(){
+    //cleanup sound effects and music
     for (int i = 0; i < MAX_EFFECTS; i++){
         Mix_FreeChunk(sfx_buffer[i]);
         sfx_buffer[i] = NULL;
     }
+    Mix_FreeMusic(music);
 
     Mix_Quit();
 }
