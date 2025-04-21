@@ -8,10 +8,15 @@
 #define FG_COLOUR 255
 
 //fonts
-#define FONT_NAME "/usr/local/games/assets/font.ttf"
+#define FONT_NAME "assets/font.ttf"
 #define FONT_SIZE 80
 
-//functions
+//images
+#define MAX_IMAGES 5
+#define MAX_FILE_LEN 50
+
+//public functions
+int draw_png(char* file, int x,int y);
 void quit();
 int init();
 void tick();

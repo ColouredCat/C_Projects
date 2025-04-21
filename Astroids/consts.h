@@ -7,7 +7,7 @@
 #define PL_TURN_SPEED 3
 #define PL_VL_DECREASE 1.03
 #define PL_SPAWN_DELAY 2500
-#define PL_SPAWN_RADIUS 250
+#define PL_SPAWN_RADIUS 200
 #define DEAD_SCREEN 50
 
 struct ship{

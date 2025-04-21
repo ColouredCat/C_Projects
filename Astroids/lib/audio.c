@@ -3,6 +3,7 @@
 #include <string.h>
 #include <SDL2/SDL_mixer.h>
 
+//define buffers to store audio, saving reloading them each time they are played
 Mix_Chunk* sfx_buffer[MAX_EFFECTS];
 char sfx_names[MAX_EFFECTS][MAX_FILE_LEN];
 Mix_Music* music;
@@ -52,7 +53,7 @@ int play_music(char* file){
     music = Mix_LoadMUS(file);
     //check if loading was succesful
     if (music == NULL){
-        fprintf(stderr, "Failed to open music : %s\n", file);
+        fprintf(stderr, "Failed to open %s : %s\n", file, Mix_GetError());
         return 0;
     }
     Mix_PlayMusic(music, -1);
@@ -65,7 +66,7 @@ void stop_music(){
 
 int audio_init(){
     //start the mixer subsystem
-    if( Mix_OpenAudio( 44100, MIX_DEFAULT_FORMAT, 2, 1024 ) != 0 ){
+    if( Mix_OpenAudio( 44100, MIX_DEFAULT_FORMAT, AUDIO_CHANNELS, SAMPLE_SIZE) != 0 ){
         fprintf(stderr, "SDL_mixer failed to initialise: %s\n", Mix_GetError());
         return 0;
     }

@@ -119,7 +119,7 @@ void create_astroids(){
 void create_bullet(){
     //find a location to store the bullet's information
     int i = 0;
-    while (blts[i].speed != 0 && i < TOTAL_BULLETS){
+    while (blts[i].speed != 0 && i < TOTAL_BULLETS-1){
         i++;
     }
 
@@ -341,6 +341,7 @@ void game(){
         update_player();
         update_bullets();
         create_text();
+        draw_png("assets/hello_world.png", 500,500);
         is_running = event_loop();
         tick();
     }

@@ -1,18 +1,81 @@
 
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
+#include <SDL2/SDL_image.h>
 #include <time.h>
 #include <stdlib.h>
 #include "graphics.h"
 
 SDL_Window *window;
 SDL_Renderer *renderer;
+SDL_Surface *screen_surface;
 TTF_Font *font;
+
+//create a buffer to store textures
+//this avoids loading them each frame
+SDL_Texture* img_buffer[MAX_IMAGES];
+char img_names[MAX_IMAGES][MAX_FILE_LEN];
+
+void draw_texture(SDL_Texture* txr, int x, int y){
+    //setup x and y position
+    SDL_Rect src, dest;
+    src.x = 0;
+    src.y = 0;
+    dest.x = x;
+    dest.y = y;
+
+    //get width and height
+    SDL_QueryTexture(txr, NULL, NULL, &src.w, &src.h);
+    dest.w = src.w;
+    dest.h = src.h;
+
+    SDL_RenderCopy(renderer, txr, &src, &dest);
+}
+
+int draw_png(char* file, int x, int y){
+    SDL_Surface* srf;
+    SDL_Texture* img = NULL;
+
+    //check if the file is already loaded, and if so display it
+    for (int i = 0; i < MAX_IMAGES; i++){
+        if (strcmp(img_names[i], file) == 0){
+            img = img_buffer[i];
+            draw_texture(img, x, y);
+            return 1;
+        }
+    }
+
+    //if the image wasn't found, put it in the first available position 
+    for (int i = 0; i < MAX_IMAGES; i++){
+        if (img_buffer[i] == NULL){
+            //try loading the image
+            srf = IMG_Load(file);
+            img = SDL_CreateTextureFromSurface(renderer, srf);
+            SDL_FreeSurface(srf);
+
+            //check if loading was succesful
+            if (img == NULL){
+                fprintf(stderr, "Failed to open %s : %s\n", file, SDL_GetError());
+                return 0;
+            }
+            //save and draw the image
+            img_buffer[i] = img;
+            strcpy(img_names[i], file);
+            draw_texture(img, x, y);
+            return 1;
+        }
+    }
+
+    //if we've reached this point, there was no space for the image
+    fprintf(stderr, "Too many images!\n");
+    return 0;
+}
 
 void quit(){
     //free memory of global variables
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
+    SDL_FreeSurface(screen_surface);
     TTF_CloseFont(font);
     SDL_Quit(); 
 }
@@ -121,7 +184,7 @@ int init(){
     //open font
     font = TTF_OpenFont(FONT_NAME, FONT_SIZE);
     if (font == NULL){
-        fprintf(stderr, "Font failed to open: %s\n", SDL_GetError());
+        fprintf(stderr, "Failed to open %s : %s\n",FONT_NAME, SDL_GetError());
         TTF_CloseFont(font);
         return 0;
     }
@@ -148,6 +211,12 @@ int init(){
         quit();
         return 0;
     }
+
+    //rescale the window to fill the monitor
+    SDL_RenderSetLogicalSize(renderer, WIDTH, HEIGHT);
+
+    //setup screen surface
+    screen_surface = SDL_GetWindowSurface(window);
 
     return 1;
 }
