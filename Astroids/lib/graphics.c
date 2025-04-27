@@ -8,7 +8,6 @@
 
 SDL_Window *window;
 SDL_Renderer *renderer;
-SDL_Surface *screen_surface;
 TTF_Font *font;
 
 //create a buffer to store textures
@@ -75,7 +74,6 @@ void quit(){
     //free memory of global variables
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
-    SDL_FreeSurface(screen_surface);
     TTF_CloseFont(font);
     SDL_Quit(); 
 }
@@ -214,9 +212,6 @@ int init(){
 
     //rescale the window to fill the monitor
     SDL_RenderSetLogicalSize(renderer, WIDTH, HEIGHT);
-
-    //setup screen surface
-    screen_surface = SDL_GetWindowSurface(window);
 
     return 1;
 }

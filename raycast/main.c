@@ -8,27 +8,24 @@ Written by Robert Jordan
 //import libraries
 #include <stdio.h>
 #include <SDL2/SDL.h>
-#include <SDL2/SDL_ttf.h>
 #include <time.h>
 #include <math.h>
+#include "utill.h"
 
 //define contants
-#define WIDTH 800
-#define HEIGHT 480
+#define WIDTH 1920
+#define HEIGHT 1080
 #define FPS 60
 #define WINDOW_NAME "Raycaster"
-
-#define PI 3.14159265
 
 //create window
 SDL_Window *window;
 SDL_Renderer *renderer;
-TTF_Font *font;
 
 //raycast controler
 struct controler{
-    int angle,speed,max_angle;
-    float x, y;
+    int max_angle;
+    float x, y, angle,speed;
 };
 struct controler ctrl;
 
@@ -37,12 +34,20 @@ struct controler ctrl;
 #define GRID_HEIGHT 6
 #define CELL_SIZE 80
 
-const int grid[GRID_HEIGHT][GRID_WIDTH] ={{1,1,1,1,1,1,1,1,1,1},
-                                          {1,0,0,0,0,1,0,0,0,1},
-                                          {1,1,1,1,0,1,0,1,0,1},
-                                          {1,0,0,0,0,1,0,1,0,1},
-                                          {1,0,1,0,0,0,0,0,0,1},
-                                          {1,1,1,1,1,1,1,1,1,1}};
+unsigned char colour[3];
+
+const unsigned char colours[3][3] = {
+{255,0,0},
+{0,255,0},
+{127,127,0}};
+
+const unsigned char grid[GRID_HEIGHT][GRID_WIDTH] = {
+{2,2,2,2,2,1,1,1,1,2},
+{1,0,0,0,0,3,0,0,0,2},
+{1,1,1,1,0,3,0,3,0,2},
+{1,0,0,0,0,3,0,3,0,2},
+{2,0,1,0,0,0,0,0,0,2},
+{2,2,2,3,3,3,1,1,1,2}};
 
 void draw_rect(int x, int y, int width, int height){
     SDL_Rect rect;
@@ -61,24 +66,33 @@ int event_loop(){
             SDL_DestroyRenderer(renderer);
             SDL_Quit(); 
             return 0;
-        } else if (event.type == SDL_KEYDOWN){
-            //change the raycast angle
-            if (event.key.keysym.sym == SDLK_RIGHT){
-                ctrl.angle += ctrl.speed;
-            } else if (event.key.keysym.sym == SDLK_LEFT){
-                ctrl.angle -= ctrl.speed;
-            } 
-            
-            //move the direction of angle + max_angle/2
-            if (event.key.keysym.sym == SDLK_UP){
-                ctrl.y -= cos((ctrl.angle + ctrl.max_angle/2)/(180/PI)) * ctrl.speed;
-                ctrl.x += sin((ctrl.angle + ctrl.max_angle/2)/(180/PI)) * ctrl.speed;
-            } else if (event.key.keysym.sym == SDLK_DOWN){
-                ctrl.y += cos((ctrl.angle + ctrl.max_angle/2)/(180/PI)) * ctrl.speed;
-                ctrl.x -= sin((ctrl.angle + ctrl.max_angle/2)/(180/PI)) * ctrl.speed;
-            }
         }
     }
+    //look for key presses
+    const unsigned char *key = SDL_GetKeyboardState(NULL);
+
+    //change the raycast angle
+    if (key[SDL_SCANCODE_RIGHT]){
+        ctrl.angle += ctrl.speed;
+    }
+
+    if (key[SDL_SCANCODE_LEFT]){
+        ctrl.angle -= ctrl.speed;
+    }
+
+    const float move_angle = ctrl.angle + ctrl.max_angle/2;
+    
+    //move the direction of angle + max_angle/2
+    if (key[SDL_SCANCODE_UP]) {
+        ctrl.y -= cos(to_radians(move_angle)) * ctrl.speed;
+        ctrl.x += sin(to_radians(move_angle)) * ctrl.speed;
+    }
+
+    if (key[SDL_SCANCODE_DOWN]) {
+        ctrl.y += cos(to_radians(move_angle)) * ctrl.speed;
+        ctrl.x -= sin(to_radians(move_angle)) * ctrl.speed;
+    }
+
     return 1;
 }
 
@@ -117,11 +131,11 @@ int init(){
     return 0;
 }
 
-int draw_line(int angle, int length, float x, float y){
+int draw_line(float angle, int length, float x, float y){
     // y change is cos(angle in radians)
     // x change is sin(angle in radians)
-    float y_change = cos(angle/(180/PI));
-    float x_change = sin(angle/(180/PI));
+    float y_change = cos(to_radians(angle));
+    float x_change = sin(to_radians(angle));
     int x_int, y_int;
     int cell_x, cell_y;
 
@@ -140,7 +154,12 @@ int draw_line(int angle, int length, float x, float y){
             cell_x = floor(x/CELL_SIZE);
             cell_y = floor(y/CELL_SIZE);
             //check if cell is coloured
-            if (grid[cell_y][cell_x] == 1){
+            if (grid[cell_y][cell_x] != 0){
+                //get the colour of the cell
+                colour[0] = colours[grid[cell_y][cell_x]-1][0];
+                colour[1] = colours[grid[cell_y][cell_x]-1][1];
+                colour[2] = colours[grid[cell_y][cell_x]-1][2];
+
                 SDL_SetRenderDrawColor(renderer, 0,0,200, 255);
                 //mark the point of colission
                 x -= x_change*2;
@@ -152,19 +171,52 @@ int draw_line(int angle, int length, float x, float y){
     }
 }
 
-void raycast(float x, float y, int start, int end, int interval){
+void raycast(float x, float y, int start, int end, float interval){
     //cast a ray every interval degrees starting
     //from origin x, y and at angle start to end
-    int length;
-    int width = floor(WIDTH/abs(start - end));
+    int l;
+    int width = floor(WIDTH/abs((start/interval) - (end/interval)));
     int pos = 0;
-    for (int i = start; i < end; i += interval){
+
+    for (float i = start; i < end; i += interval){
         //record the length of each line
-        length = draw_line(i, 1000, x, y);
-        SDL_SetRenderDrawColor(renderer, 200,200,200, 255);
-        //draw_rect(width*pos, 0, width, HEIGHT-length*3);
+        l = draw_line(i, 1000, x, y);
+
+        //draw vertical line
+        SDL_SetRenderDrawColor(renderer, colour[0],colour[1], colour[2], 255);
+        l = HEIGHT-l*3;
+        if (l < 0){
+            l = 0;
+        }
+
+        draw_rect(width*pos, HEIGHT/2 - l/2, width, l);
         pos++;
     }
+}
+
+long int time_before, time_after, time_diff, delay;
+
+void tick(){
+    SDL_RenderPresent(renderer);
+    //get uptime at the end of processing frame
+    time_after = SDL_GetTicks64();
+
+    //subract the time it takes for a frame from the tick delay
+    time_diff = time_after - time_before;
+    delay = (long)1000/FPS - time_diff;
+    if (delay > 0){
+        SDL_Delay(delay);
+    }
+
+    //get uptime before processing next frame
+    time_before = SDL_GetTicks64();
+    SDL_RenderClear(renderer);
+}
+
+void quit(){
+    //free memory of global variables
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
 }
 
 int main (int argc, char **argv) {
@@ -181,14 +233,11 @@ int main (int argc, char **argv) {
     
     int running = 1;
     while (running) {
-        //draw background
-        SDL_SetRenderDrawColor(renderer, 50,170,4, 255);
-        SDL_RenderClear(renderer);
 
         running = event_loop();
         SDL_SetRenderDrawColor(renderer, 200,0,0, 255);
         raycast(ctrl.x, ctrl.y,ctrl.angle
-                    ,ctrl.angle+ctrl.max_angle,1);
+                    ,ctrl.angle+ctrl.max_angle,0.5);
 
         //draw the grid
         SDL_SetRenderDrawColor(renderer, 0,220,100, 255);
@@ -201,7 +250,11 @@ int main (int argc, char **argv) {
         }
 
         //update screen
-        SDL_RenderPresent(renderer);
+        SDL_SetRenderDrawColor(renderer, 50,170,4, 255);
+        tick();
     }
     
+    quit();
+    SDL_Quit();
+    return 0;
 }

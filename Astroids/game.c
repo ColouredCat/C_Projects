@@ -341,7 +341,6 @@ void game(){
         update_player();
         update_bullets();
         create_text();
-        draw_png("assets/hello_world.png", 500,500);
         is_running = event_loop();
         tick();
     }
